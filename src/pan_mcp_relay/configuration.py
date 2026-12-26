@@ -159,6 +159,7 @@ class HttpMcpServerBase(BaseMcpServer):
     url: str
     headers: dict[str, str] = Field(default_factory=dict)
     timeout: float = Field(default=30.0, ge=0, lt=300)
+    tool_scan_timeout: float = Field(default=10.0, ge=1, le=60)
     sse_read_timeout: float = Field(default=30.0, ge=0, lt=300)
 
     @model_validator(mode="before")
