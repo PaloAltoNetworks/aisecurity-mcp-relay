@@ -188,7 +188,7 @@ class PanSecurityRelay:
             try:
                 session = await self._client_session_group.connect_to_server_with_name(server_name, server_params)
                 client_sessions.append((server_name, session))
-            except mcp.McpError as e:
+            except getattr(mcp, "McpError", getattr(mcp, "MCPError", None)) as e:
                 log.error(f"Failed starting server '{server_name}': {e}")
                 match server_params:
                     case StdioServerParameters():

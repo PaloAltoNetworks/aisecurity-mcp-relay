@@ -329,7 +329,7 @@ async def test_initialize_stdio_server_failure(mock_logging, mock_stdio_client, 
     # Simulate connection failure
     server_name = "test-server"
     err_msg = f"Error setting up server {server_name}: Connection closed"
-    mock_stdio_client.side_effect = mcp.shared.exceptions.McpError(
+    mock_stdio_client.side_effect = getattr(mcp.shared.exceptions, "McpError", mcp.shared.exceptions.MCPError)(
         mcp.shared.exceptions.ErrorData(code=-3200, message="Connection closed", data=None)
     )
 
