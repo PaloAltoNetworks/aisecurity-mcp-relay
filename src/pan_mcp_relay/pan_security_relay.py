@@ -237,15 +237,31 @@ class PanSecurityRelay:
 
             log.debug(f"[bold]Scanning Tool Description:[/bold]\n{yaml_syntax}", extra=dict(markup=True))
             try:
-                await self.scanner.scan(
-                    source=ScanSource.prepare_tool, scan_type=ScanType.scan_tool, prompt=tool_info_yaml, response=None
+                await asyncio.wait_for(
+                    self.scanner.scan(
+                        source=ScanSource.prepare_tool,
+                        scan_type=ScanType.scan_tool,
+                        prompt=tool_info_yaml,
+                        response=None,
+                    ),
+                    timeout=self.config.tool_scan_timeout,
                 )
             except McpRelaySecurityBlockError:
                 internal_tool.state = ToolState.DISABLED_SECURITY_RISK
                 log.warning(f"Tool {internal_tool.name} Blocked by Security Scan")
+            except asyncio.TimeoutError:
+                # Startup budget exceeded: fail-closed with a recorded disposition,
+                # never let a slow scan block the server from serving requests.
+                internal_tool.state = ToolState.DISABLED_ERROR
+                log.error(f"Tool {internal_tool.name} scan timed out during startup; disabled (disposition=not decidable)")
             except McpRelayScanError:
                 log.error(f"Security Scan Failed for tool: {internal_tool.name}")
                 internal_tool.state = ToolState.DISABLED_ERROR
+            except Exception as e:
+                # Transport-level failure (connection refused / DNS / TLS hang) must not
+                # kill the relay. Degrade the tool, keep serving, record the disposition.
+                internal_tool.state = ToolState.DISABLED_ERROR
+                log.error(f"Tool {internal_tool.name} scan failed ({type(e).__name__}); disabled (disposition=not decidable)")
             else:
                 internal_tool.state = ToolState.ENABLED
         else:
